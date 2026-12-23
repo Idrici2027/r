@@ -95,6 +95,41 @@ jobs:
           touch build-android.log
           buildozer -v android debug < <(yes) 2>&1 | tee build-android.log
 
+      - name: Sign APK for Android installation
+        shell: bash
+        run: |
+          set -euo pipefail
+          shopt -s nullglob
+          apks=(bin/*.apk)
+          if (( ${#apks[@]} == 0 )); then
+            echo "Buildozer completed without producing an APK in bin/" >&2
+            exit 1
+          fi
+          apksigner="$(find "$HOME/.buildozer/android/platform/android-sdk/build-tools" -type f -name apksigner -print | sort -V | tail -n 1)"
+          if [[ -z "$apksigner" ]]; then
+            echo "Android apksigner was not found" >&2
+            exit 1
+          fi
+          keystore="$RUNNER_TEMP/agent-z-debug.keystore"
+          keytool -genkeypair -noprompt \
+            -keystore "$keystore" \
+            -storepass android \
+            -keypass android \
+            -alias androiddebugkey \
+            -dname "CN=Android Debug,O=Android,C=US" \
+            -keyalg RSA -keysize 2048 -validity 10000
+          for apk in "${apks[@]}"; do
+            signed="${apk%.apk}-signed.apk"
+            "$apksigner" sign \
+              --ks "$keystore" \
+              --ks-pass pass:android \
+              --key-pass pass:android \
+              --ks-key-alias androiddebugkey \
+              --out "$signed" "$apk"
+            mv "$signed" "$apk"
+            "$apksigner" verify --verbose "$apk"
+          done
+
       - name: Upload APK file
         if: success()
         uses: actions/upload-artifact@v4
