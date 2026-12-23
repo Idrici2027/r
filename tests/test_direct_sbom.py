@@ -55,7 +55,7 @@ class DirectSbomTests(unittest.TestCase):
             (root / "buildozer.spec").write_text(
                 "[app]\nrequirements=python3==3.12.3,hostpython3==3.12.3,kivy==2.3.1\n"
                 "p4a.commit=58d21141f17c889bf8585f5665921d72028f8831\n"
-                "android.api=31\nandroid.minapi=27\nandroid.ndk=28c\n",
+                "android.api=27\nandroid.ndk=28c\n",
                 encoding="utf-8",
             )
             validate_pins(root)

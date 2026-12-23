@@ -34,7 +34,7 @@ COMPONENTS: tuple[dict[str, Any], ...] = (
         "name": "python-for-android",
         "version": "58d21141f17c889bf8585f5665921d72028f8831",
         "license": "MIT",
-        "scope": "Android packaging toolchain; tracked local pip/venv patch applied by workflow",
+        "scope": "Android packaging toolchain",
         "source": "https://github.com/kivy/python-for-android/blob/58d21141f17c889bf8585f5665921d72028f8831/LICENSE",
         "pin_kind": "spec",
         "pin_names": ("p4a.commit",),
@@ -77,9 +77,9 @@ COMPONENTS: tuple[dict[str, Any], ...] = (
     },
     {
         "name": "Android SDK Platform",
-        "version": "API 31",
+        "version": "API 27 (revision 3)",
         "license": "NOASSERTION",
-        "scope": "Declared Android compile/target platform; minimum supported API is 27; build not yet verified",
+        "scope": "Declared Android target platform; installation/build not yet verified",
         "source": "https://dl.google.com/android/repository/repository2-1.xml",
         "pin_kind": "api",
         "pin_names": ("android.api",),
@@ -151,9 +151,8 @@ def validate_pins(root: Path) -> None:
             if any(value != expected for value in actuals):
                 raise ValueError(f"Buildozer spec pin mismatch for {component['name']}: {actuals}")
         elif kind == "api":
-            expected_api = expected.split()[1]
-            if app_values.get("android.api") != expected_api:
-                raise ValueError("Android SDK compile/target API pin mismatch")
+            if app_values.get("android.api") != "27":
+                raise ValueError("Android SDK target API pin mismatch")
         elif kind == "ndk":
             if app_values.get("android.ndk", "").lower() != "28c":
                 raise ValueError("Android NDK pin mismatch")
