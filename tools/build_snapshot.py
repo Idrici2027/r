@@ -20,7 +20,6 @@ TRACKED_BUILD_INPUTS = (
     "requirements-build.txt",
     "requirements-dev.txt",
     "pyproject.toml",
-    "tools/p4a-pip-venv.patch",
 )
 TOOL_COMMANDS = {
     "buildozer": ("buildozer", "--version"),
@@ -94,7 +93,6 @@ def _android_build_settings(root: Path) -> dict[str, Any]:
         "android_archs": app.get("android.archs"),
         "runtime_requirements": app.get("requirements"),
         "p4a_commit": app.get("p4a.commit"),
-        "p4a_source_dir": app.get("p4a.source_dir"),
     }
 
 
@@ -104,14 +102,7 @@ def collect_snapshot(root: Path) -> dict[str, Any]:
     input_hashes = {
         name: _hash_file(root / name) for name in TRACKED_BUILD_INPUTS if (root / name).is_file()
     }
-    android_settings = _android_build_settings(root)
-    configured_p4a_dir = android_settings.get("p4a_source_dir")
-    if configured_p4a_dir:
-        p4a_dir = Path(configured_p4a_dir).expanduser()
-        if not p4a_dir.is_absolute():
-            p4a_dir = root / p4a_dir
-    else:
-        p4a_dir = root / ".buildozer/android/platform/python-for-android"
+    p4a_dir = root / ".buildozer/android/platform/python-for-android"
     p4a_revision = _git(p4a_dir, "rev-parse", "HEAD") if p4a_dir.is_dir() else None
     return {
         "schema_version": 1,
@@ -124,7 +115,7 @@ def collect_snapshot(root: Path) -> dict[str, Any]:
         },
         "host": {"system": platform.system(), "machine": platform.machine()},
         "tools": {name: _tool_version(command) for name, command in TOOL_COMMANDS.items()},
-        "android": android_settings,
+        "android": _android_build_settings(root),
         "p4a_checkout_commit": p4a_revision,
         "input_sha256": input_hashes,
         "secret_policy": "No environment variables, credentials, or file contents are collected.",
