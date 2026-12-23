@@ -95,46 +95,17 @@ jobs:
           touch build-android.log
           buildozer -v android debug < <(yes) 2>&1 | tee build-android.log
 
-      - name: Prepare APK ZIP bundle
-        if: success()
-        shell: bash
-        run: |
-          set -euo pipefail
-          shopt -s nullglob
-          apks=(bin/*.apk)
-          if (( ${#apks[@]} == 0 )); then
-            echo "Buildozer completed without producing an APK in bin/" >&2
-            exit 1
-          fi
-          mkdir -p artifacts/agent-z-android
-          cp "${apks[@]}" artifacts/agent-z-android/
-          cp build-android.log build-context.json buildozer.spec requirements-build.txt tools/p4a-pip-venv.patch artifacts/agent-z-android/
-          sha256sum artifacts/agent-z-android/*.apk > artifacts/agent-z-android/SHA256SUMS.txt
-          printf '{\n  "repository": "%s",\n  "commit": "%s",\n  "run_id": "%s",\n  "run_number": "%s",\n  "created_utc": "%s"\n}\n' \
-            "$GITHUB_REPOSITORY" "$GITHUB_SHA" "$GITHUB_RUN_ID" "$GITHUB_RUN_NUMBER" "$(date -u +%FT%TZ)" \
-            > artifacts/agent-z-android/build-info.json
-          (cd artifacts && zip -qr agent-z-android.zip agent-z-android)
-
       - name: Upload APK file
         if: success()
         uses: actions/upload-artifact@v4
         with:
           name: agent-z-android-apk
-          path: artifacts/agent-z-android/*.apk
+          path: bin/*.apk
           if-no-files-found: error
           retention-days: 14
 
-      - name: Upload downloadable APK ZIP bundle
-        if: success()
-        uses: actions/upload-artifact@v4
-        with:
-          name: agent-z-android-zip
-          path: artifacts/agent-z-android.zip
-          if-no-files-found: error
-          retention-days: 14
-
-      - name: Upload build log and context (including failed builds)
-        if: always()
+      - name: Upload build log and context after a failure
+        if: failure()
         uses: actions/upload-artifact@v4
         with:
           name: agent-z-android-build-diagnostics
