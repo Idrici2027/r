@@ -7,16 +7,16 @@
 |---|---|---|---|---|---|
 | CPython Android عبر p4a | 3.12.3 (`python3` و`hostpython3`) | runtime | تشغيل شيفرة Python المؤلفة للمشروع | لا | `PSF-2.0`؛ مصدر الترخيص للإصدار المحدد موثق في [أدلة التراخيص](LICENSE-EVIDENCE.md)؛ لا يشمل المكونات المتعدية |
 | Kivy | 2.3.1 | runtime/UI | رسم الواجهة والتفاعل الأساسي | لا | `MIT`؛ واجهة فقط، ويجب تضمين إشعارها ضمن الحزمة الفعلية |
-| Python-for-Android | Git commit `58d21141f17c889bf8585f5665921d72028f8831` مع `tools/p4a-pip-venv.patch` | build/packaging | تجميع runtime والتبعيات لتطبيق Android | لا | `MIT` للمشروع نفسه؛ نسخة توافق Kivy 2.3.1 مع إصلاح محلي قابل لإعادة التطبيق لـvenv/pip؛ لا يحدد تراخيص ما ينتجه التغليف |
+| Python-for-Android | Git commit `58d21141f17c889bf8585f5665921d72028f8831` | build/packaging | تجميع runtime والتبعيات لتطبيق Android | لا | `MIT` للمشروع نفسه؛ لا يحدد تراخيص ما ينتجه التغليف |
 | Buildozer | 1.5.0 | build | قراءة `buildozer.spec` وتشغيل عملية التغليف | لا | `MIT`؛ أداة بناء، وsetuptools مثبت لمعالجة مشكلة `distutils` |
 | Cython | 3.3.2 | build | بناء المكونات الأصلية المطلوبة بواسطة recipes | لا | `Apache-2.0` للأداة نفسها؛ لا شيفرة Cython خاصة بالوكيل |
 | setuptools | 84.2.1 | build | توفير طبقة distutils التوافقية لـBuildozer القديم | لا | `MIT`؛ أثره محصور في بيئة البناء |
 | Ruff | 0.11.4 | development/CI | lint وتنسيق ملفات Python | لا | `MIT`؛ لا يدخل APK، مع ملاحظات التبعيات المنفصلة upstream |
-| Android SDK Platform | API 31 للبناء/الاستهداف؛ الحد الأدنى API 27 (Android 8.1) | build | منصة بناء/تعريف Android | لا | `NOASSERTION`؛ يحتاج SDL2 إلى رمز `BLUETOOTH_CONNECT` الذي أضيف في API 31؛ يظل التثبيت مدعومًا على API 27 |
+| Android SDK Platform | API 27 (revision 3) مستهدف؛ SDK 35 متوفر محليًا بحسب السجل | build | منصة بناء/تعريف Android | لا | `NOASSERTION`؛ اتفاقية Android SDK مرجع قانوني وليست تعبير SPDX موحدًا |
 | Android NDK | r28c (28.2.13676358) | build | ترجمة runtime والحزم الأصلية لـARM | لا | `NOASSERTION` للتوزيعة ككل؛ مكونات NDK قد تحمل تراخيص منفصلة |
 
 ## القيود والقبول
 
-ملف `buildozer.spec` يثبت متطلبات runtime وإصدار p4a؛ يحضّر workflow هذا المصدر عند المسار المحدد ويطبق patch tracked قبل البناء. اختير commit p4a الموافق لـKivy 2.3.1، والذي يسبق recipe `libthorvg` التجريبية التي سببت أخطاء ربط PNG في محاولة سابقة. كان سبب فشل Java أن `android.api=27` لا يعرّف `Manifest.permission.BLUETOOTH_CONNECT` المستخدم في SDL2؛ رُفع API البناء/الاستهداف إلى 31 مع إبقاء `android.minapi=27`. نجح التشغيل `50924858688` على commit `4ddc649` وأنتج APK وZIP يشملان معماريتي `arm64-v8a` و`armeabi-v7a`. هذا يثبت نجاح التغليف فقط، ولا يغني عن تثبيت التطبيق واختباره على Samsung Galaxy J7 Prime أو عن جرد تراخيص كل المكونات المتضمنة فعليًا.
+ملف `buildozer.spec` يثبت متطلبات runtime الأساسية وإصدار p4a commit. ينتج `tools/generate_direct_sbom.py` ملف [direct-dependencies.spdx.json](direct-dependencies.spdx.json) من قائمة المكونات المباشرة بعد التحقق من مطابقة pins. هذا ليس SBOM نهائيًا لـAPK: محاولة البناء السابقة وصلت إلى ترجمة Python/OpenSSL الأصلية على ARM64 ثم أُوقفت بسبب طولها. يجب إعادة البناء في بيئة ملائمة، حفظ المخرجات، واستخراج/فحص تراخيص كل المكونات المتضمنة فعليًا قبل اعتبار نقطة البناء مكتملة.
 
 لا تُضاف حزم ML أو NLP أو agent orchestration جاهزة. أي اعتماد مستقبلي يضاف فقط بعد PR يشرح الترخيص، الحجم، ABI، استهلاك الذاكرة، اتصال الشبكة، دعم Android 8.1، البديل الأصلي، والاختبارات.

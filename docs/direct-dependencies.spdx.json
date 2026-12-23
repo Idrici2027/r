@@ -2,7 +2,7 @@
   "SPDXID": "SPDXRef-DOCUMENT",
   "comment": "Direct declared dependency and toolchain inventory only. Not an APK SBOM: the APK has not been built, so transitive/native packaged components and their licenses are not enumerated. NOASSERTION is used where no single package-wide SPDX expression was established.",
   "creationInfo": {
-    "created": "2026-12-21T23:24:45Z",
+    "created": "2026-12-21T18:54:00Z",
     "creators": [
       "Tool: AGENT-Z direct SBOM generator"
     ]
@@ -41,7 +41,7 @@
       "licenseConcluded": "NOASSERTION",
       "licenseDeclared": "MIT",
       "name": "python-for-android",
-      "sourceInfo": "Scope: Android packaging toolchain; tracked local pip/venv patch applied by workflow. Official license evidence: https://github.com/kivy/python-for-android/blob/58d21141f17c889bf8585f5665921d72028f8831/LICENSE. Package-level/direct-dependency record only; does not enumerate transitive, bundled, generated, or native APK components.",
+      "sourceInfo": "Scope: Android packaging toolchain. Official license evidence: https://github.com/kivy/python-for-android/blob/58d21141f17c889bf8585f5665921d72028f8831/LICENSE. Package-level/direct-dependency record only; does not enumerate transitive, bundled, generated, or native APK components.",
       "versionInfo": "58d21141f17c889bf8585f5665921d72028f8831"
     },
     {
@@ -96,8 +96,8 @@
       "licenseConcluded": "NOASSERTION",
       "licenseDeclared": "NOASSERTION",
       "name": "Android SDK Platform",
-      "sourceInfo": "Scope: Declared Android compile/target platform; minimum supported API is 27; build not yet verified. Official license evidence: https://dl.google.com/android/repository/repository2-1.xml. Package-level/direct-dependency record only; does not enumerate transitive, bundled, generated, or native APK components.",
-      "versionInfo": "API 31"
+      "sourceInfo": "Scope: Declared Android target platform; installation/build not yet verified. Official license evidence: https://dl.google.com/android/repository/repository2-1.xml. Package-level/direct-dependency record only; does not enumerate transitive, bundled, generated, or native APK components.",
+      "versionInfo": "API 27 (revision 3)"
     },
     {
       "SPDXID": "SPDXRef-Package-Android-NDK",
