@@ -3,7 +3,7 @@
 **Repository:** `Idrici2027/z`  
 **Audit date:** 2026-12-21  
 **Audit baseline:** `af9781e` (`main`, initial commit)  
-**Phase status:** IN PROGRESS — audit and roadmap committed; PR #1 is open and awaiting review. Target-device evidence is outstanding.
+**Phase status:** IN PROGRESS — audit and roadmap PR #1 was merged by `Idrici2027` on 2026-12-21; target-device evidence and remaining exit checks are outstanding.
 
 ## 1. Executive summary
 
@@ -23,7 +23,7 @@ No milestone is VERIFIED. The project progress therefore remains **0% — 0/100 
 | Android compatibility | Not assessable from current repository | No Gradle/manifest/app code; Android 8.1 (API 27) must be treated as target requirement pending device confirmation |
 | Target hardware | Not measured | Model reported by project prompt as Samsung SM-G610F; exact RAM, free storage, ABI, CPU, thermal behavior and firmware must be recorded on-device before sizing models |
 | Network policy | AI inference/training must remain local per project requirement | Network use for ordinary user-requested web access must be separated from inference; implement explicit network boundaries and tests |
-| Repository collaboration | PR required by project policy | Branch `docs/phase-0-audit-roadmap` pushed; PR #1 is open at https://github.com/Idrici2027/z/pull/1 |
+| Repository collaboration | PR required by project policy | PR #1 was merged by `Idrici2027` on 2026-12-21: https://github.com/Idrici2027/z/pull/1 |
 
 ## 3. Technical risk register
 
@@ -80,4 +80,4 @@ No implementation dependency is accepted yet. Each proposed dependency must be r
 
 ## 8. Phase 0 exit criteria
 
-Phase 0 can be marked VERIFIED only after: (a) this audit is reviewed and committed on a dedicated branch, (b) the 100 milestones and their acceptance/tests are reviewed, (c) Android/device assumptions are explicitly validated or marked BLOCKED with evidence, (d) a PR is opened against `main`, and (e) required review checks pass. PR #1 is open; until review and device-related acceptance items are resolved, Phase 0 is not VERIFIED and progress remains 0%.
+Phase 0 can be marked VERIFIED only after: (a) this audit is reviewed and committed on a dedicated branch, (b) the 100 milestones and their acceptance/tests are reviewed, (c) Android/device assumptions are explicitly validated or marked BLOCKED with evidence, (d) a PR is opened against `main`, and (e) required review checks pass. PR #1 is merged by `Idrici2027`; device-related acceptance items and any remaining review criteria are unresolved, so Phase 0 remains IN PROGRESS and progress remains 0%.

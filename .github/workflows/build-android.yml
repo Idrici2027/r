@@ -1,0 +1,145 @@
+name: Build Z AI Android APK
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-android-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build-apk:
+    name: Build debug APK
+    runs-on: ubuntu-22.04
+    timeout-minutes: 360
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12.3"
+          cache: pip
+          cache-dependency-path: requirements-build.txt
+
+      - name: Install Android build prerequisites
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            autoconf \
+            cmake \
+            libffi-dev \
+            libltdl-dev \
+            libncurses5-dev \
+            libncursesw5-dev \
+            libssl-dev \
+            libtinfo5 \
+            libtool \
+            pkg-config \
+            unzip \
+            zip \
+            zlib1g-dev
+
+      - name: Install pinned Buildozer tools
+        run: |
+          python -m pip install --upgrade pip wheel
+          python -m pip install -r requirements-build.txt
+          buildozer --version
+
+      - name: Cache Buildozer and Android SDK/NDK
+        uses: actions/cache@v4
+        with:
+          path: |
+            .buildozer
+            ~/.buildozer
+          key: ${{ runner.os }}-android-${{ hashFiles('buildozer.spec', 'requirements-build.txt') }}
+          restore-keys: |
+            ${{ runner.os }}-android-
+
+      - name: Prepare pinned p4a source with pip/venv patch
+        shell: bash
+        run: |
+          set -euo pipefail
+          p4a_dir=".buildozer/android/platform/p4a-source"
+          p4a_commit="$(python -c 'import configparser; c=configparser.ConfigParser(); c.read("buildozer.spec"); print(c.get("app", "p4a.commit"))')"
+          rm -rf "$p4a_dir"
+          git clone --quiet https://github.com/kivy/python-for-android.git "$p4a_dir"
+          git -C "$p4a_dir" checkout --quiet --detach "$p4a_commit"
+          test "$(git -C "$p4a_dir" rev-parse HEAD)" = "$p4a_commit"
+          git -C "$p4a_dir" apply --unidiff-zero "$GITHUB_WORKSPACE/tools/p4a-pip-venv.patch"
+          git -C "$p4a_dir" diff --check
+          grep -F -- "'--clear', 'venv'" "$p4a_dir/pythonforandroid/build.py"
+          if grep -F 'pip install -U pip' "$p4a_dir/pythonforandroid/build.py"; then
+            echo "Unexpected pip self-upgrade remains in pinned p4a source" >&2
+            exit 1
+          fi
+
+      - name: Record reproducible build context
+        run: python tools/build_snapshot.py --output build-context.json
+
+      - name: Build debug APK
+        shell: bash
+        run: |
+          set -o pipefail
+          touch build-android.log
+          buildozer -v android debug < <(yes) 2>&1 | tee build-android.log
+
+      - name: Prepare APK ZIP bundle
+        if: success()
+        shell: bash
+        run: |
+          set -euo pipefail
+          shopt -s nullglob
+          apks=(bin/*.apk)
+          if (( ${#apks[@]} == 0 )); then
+            echo "Buildozer completed without producing an APK in bin/" >&2
+            exit 1
+          fi
+          mkdir -p artifacts/agent-z-android
+          cp "${apks[@]}" artifacts/agent-z-android/
+          cp build-android.log build-context.json buildozer.spec requirements-build.txt tools/p4a-pip-venv.patch artifacts/agent-z-android/
+          sha256sum artifacts/agent-z-android/*.apk > artifacts/agent-z-android/SHA256SUMS.txt
+          printf '{\n  "repository": "%s",\n  "commit": "%s",\n  "run_id": "%s",\n  "run_number": "%s",\n  "created_utc": "%s"\n}\n' \
+            "$GITHUB_REPOSITORY" "$GITHUB_SHA" "$GITHUB_RUN_ID" "$GITHUB_RUN_NUMBER" "$(date -u +%FT%TZ)" \
+            > artifacts/agent-z-android/build-info.json
+          (cd artifacts && zip -qr agent-z-android.zip agent-z-android)
+
+      - name: Upload APK file
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: agent-z-android-apk
+          path: artifacts/agent-z-android/*.apk
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Upload downloadable APK ZIP bundle
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: agent-z-android-zip
+          path: artifacts/agent-z-android.zip
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Upload build log and context (including failed builds)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: agent-z-android-build-diagnostics
+          path: |
+            build-android.log
+            build-context.json
+          if-no-files-found: warn
+          retention-days: 14
