@@ -15,7 +15,9 @@ fullscreen = 0
 android.api = 31
 android.minapi = 27
 android.ndk = 28c
-android.archs = arm64-v8a, armeabi-v7a
+# cryptography 46.0.3 with Python 3.12 does not build for 32-bit ARM
+# under the selected NDK; keep the supported 64-bit Android ABI.
+android.archs = arm64-v8a
 android.permissions = INTERNET
 android.allow_backup = False
 # Use the Kivy-2.3.1-compatible p4a revision with the tracked pip/venv compatibility patch.
