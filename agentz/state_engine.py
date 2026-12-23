@@ -26,7 +26,6 @@ class AgentState(StrEnum):
     OBSERVING = "observing"
     SUCCEEDED = "succeeded"
     FAILED = "failed"
-    UNKNOWN = "unknown"
     CANCELLED = "cancelled"
 
 
@@ -35,41 +34,19 @@ _ALLOWED_TRANSITIONS = {
     AgentState.CREATED: frozenset({AgentState.READY, AgentState.CANCELLED}),
     AgentState.READY: frozenset({AgentState.PLANNING, AgentState.CANCELLED}),
     AgentState.PLANNING: frozenset(
-        {
-            AgentState.WAITING_APPROVAL,
-            AgentState.EXECUTING,
-            AgentState.OBSERVING,
-            AgentState.FAILED,
-            AgentState.CANCELLED,
-        }
+        {AgentState.WAITING_APPROVAL, AgentState.EXECUTING, AgentState.FAILED, AgentState.CANCELLED}
     ),
     AgentState.WAITING_APPROVAL: frozenset(
         {AgentState.EXECUTING, AgentState.FAILED, AgentState.CANCELLED}
     ),
     AgentState.EXECUTING: frozenset(
-        {
-            AgentState.OBSERVING,
-            AgentState.WAITING_APPROVAL,
-            AgentState.FAILED,
-            AgentState.UNKNOWN,
-            AgentState.CANCELLED,
-        }
+        {AgentState.OBSERVING, AgentState.FAILED, AgentState.CANCELLED}
     ),
     AgentState.OBSERVING: frozenset(
-        {
-            AgentState.PLANNING,
-            AgentState.EXECUTING,
-            AgentState.SUCCEEDED,
-            AgentState.FAILED,
-            AgentState.UNKNOWN,
-            AgentState.CANCELLED,
-        }
+        {AgentState.EXECUTING, AgentState.SUCCEEDED, AgentState.FAILED, AgentState.CANCELLED}
     ),
     AgentState.SUCCEEDED: frozenset(),
     AgentState.FAILED: frozenset(),
-    AgentState.UNKNOWN: frozenset(
-        {AgentState.PLANNING, AgentState.SUCCEEDED, AgentState.FAILED, AgentState.CANCELLED}
-    ),
     AgentState.CANCELLED: frozenset(),
 }
 
@@ -175,11 +152,6 @@ class StateEngine:
             context=dict(task.context),
         )
 
-    def tasks(self) -> tuple[TaskSnapshot, ...]:
-        """Return defensive copies of all tasks in deterministic insertion order."""
-
-        return tuple(self.get_task(task_id) for task_id in self._tasks)
-
     def transition(
         self,
         task_id: str,
@@ -260,15 +232,6 @@ class StateEngine:
             engine._events.append(event)
         engine._validate_checkpoint_consistency()
         return engine
-
-    def restore_from(self, restored: StateEngine) -> None:
-        """Replace state in place so components sharing this engine stay in sync."""
-
-        if not isinstance(restored, StateEngine):
-            raise TypeError("restored must be a StateEngine")
-        validated = type(self).from_checkpoint(restored.checkpoint(), clock=self._clock)
-        self._tasks = validated._tasks
-        self._events = validated._events
 
     def _require_task(self, task_id: str) -> TaskSnapshot:
         try:

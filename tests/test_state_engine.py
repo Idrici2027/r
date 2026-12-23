@@ -61,16 +61,6 @@ class StateEngineTests(unittest.TestCase):
         with self.assertRaises(StateTransitionError):
             self.engine.transition("task-1", AgentState.READY, reason="restart")
 
-    def test_unknown_result_is_audited_and_can_be_resolved_or_cancelled(self):
-        self.engine.create_task("goal", task_id="task-1")
-        self.engine.transition("task-1", AgentState.READY, reason="ready")
-        self.engine.transition("task-1", AgentState.PLANNING, reason="plan")
-        self.engine.transition("task-1", AgentState.EXECUTING, reason="execute")
-        self.engine.transition("task-1", AgentState.UNKNOWN, reason="effect_unconfirmed")
-        self.assertEqual(self.engine.get_task("task-1").state, AgentState.UNKNOWN)
-        self.engine.transition("task-1", AgentState.CANCELLED, reason="user_stopped")
-        self.assertEqual(self.engine.get_task("task-1").state, AgentState.CANCELLED)
-
     def test_checkpoint_round_trip_preserves_state_and_events(self):
         self.engine.create_task("goal", task_id="task-1", context={"priority": "normal"})
         self.engine.transition("task-1", AgentState.READY, reason="ready")

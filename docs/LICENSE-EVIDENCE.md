@@ -6,7 +6,7 @@
 |---|---|---|---|---|
 | CPython | 3.12.3 | `PSF-2.0` | [LICENSE عند v3.12.3](https://raw.githubusercontent.com/python/cpython/v3.12.3/LICENSE): “Python software and documentation are licensed under the Python Software Foundation License Version 2.” | ترخيص Python نفسه؛ لا يثبت وحده الإصدار الذي سيُحزم فعليًا قبل اكتمال بناء p4a، ولا يغطي مكونات أخرى |
 | Kivy | 2.3.1 | `MIT` | [LICENSE عند 2.3.1](https://raw.githubusercontent.com/kivy/kivy/2.3.1/LICENSE) | الحزمة نفسها؛ المكونات المتعدية/الأصلية تحتاج جردًا منفصلًا |
-| python-for-android | `58d21141f17c889bf8585f5665921d72028f8831` مع patch محلي متعقب | `MIT` للمصدر upstream | [LICENSE عند commit المثبت](https://github.com/kivy/python-for-android/blob/58d21141f17c889bf8585f5665921d72028f8831/LICENSE) | يعيد patch محلي تطبيق إصلاح venv/pip؛ ترخيص أداة التغليف لا يحدد تراخيص محتوى APK الناتج |
+| python-for-android | `58d21141f17c889bf8585f5665921d72028f8831` | `MIT` | [LICENSE عند commit المثبت](https://github.com/kivy/python-for-android/blob/58d21141f17c889bf8585f5665921d72028f8831/LICENSE) | ترخيص أداة التغليف لا يحدد تراخيص محتوى APK الناتج |
 | Buildozer | 1.5.0 | `MIT` | [LICENSE عند الوسم 1.5.0](https://raw.githubusercontent.com/kivy/buildozer/1.5.0/LICENSE) | أداة بناء |
 | Cython | 3.3.2 | `Apache-2.0` | [LICENSE.txt عند الوسم 3.3.2](https://raw.githubusercontent.com/cython/cython/3.3.2/LICENSE.txt) | أداة بناء فقط |
 | setuptools | 84.2.1 | `MIT` | [صفحة PyPI للإصدار 84.2.1](https://pypi.org/project/setuptools/84.2.1/) | بيانات الإصدار الرسمية تعرض MIT؛ لا تغطي تبعيات اختيارية منفصلة |
