@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from pathlib import Path
+import os
 from traceback import format_exc
 from uuid import uuid4
 
@@ -29,6 +30,7 @@ from agentz import (
     AccessController,
     Guardrails,
     KnowledgeBase,
+    LocalOpenAICompatibleModel,
     Principal,
     Role,
     PersistentMemory,
@@ -61,7 +63,11 @@ class ZApp(App):
         self.access = AccessController(Principal("android-user", Role.USER))
 
         try:
-            self.model = BilingualCodeModel()
+            self.model = (
+                LocalOpenAICompatibleModel()
+                if os.environ.get("AGENTZ_LOCAL_MODEL_ENDPOINT")
+                else BilingualCodeModel()
+            )
             self.controller, self.registry = self._create_controller()
         except Exception as error:  # startup must render a diagnostic instead of exiting
             self.controller = None
@@ -152,6 +158,8 @@ class ZApp(App):
             Logger.warning("Z: state checkpoint was corrupt; starting with a fresh state")
 
         registry, tool_executor = default_registry_and_executor(app_dir / "workspace")
+        if hasattr(self.model, "bind_tool_registry"):
+            self.model.bind_tool_registry(registry)
         knowledge = KnowledgeBase()
         knowledge_dir = app_dir / "knowledge"
         knowledge_dir.mkdir(parents=True, exist_ok=True)

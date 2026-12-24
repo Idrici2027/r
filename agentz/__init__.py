@@ -84,6 +84,8 @@ from .cache_router import ModelRouter, ResponseCache, Route, RouteDecision
 from .ingestion import IngestionError, ingest_file
 from .observability import Trace, TraceStore
 from .profile import AgentProfile, DEFAULT_PROFILE
+from .local_llm import LocalOpenAICompatibleModel
+from .model_catalog import LocalModelSpec, QWEN25_CODER_15B_Q4_K_M, download_model, sha256
 from .evals import EvalCase, EvalResult, EvalSuite
 from .guardrails import GuardrailResult, Guardrails
 from .identity import AccessController, IdentityError, Principal, Role
@@ -201,6 +203,11 @@ __all__ = [
     "Trace",
     "TraceStore",
     "ingest_file",
+    "LocalModelSpec",
+    "LocalOpenAICompatibleModel",
+    "QWEN25_CODER_15B_Q4_K_M",
+    "download_model",
+    "sha256",
     "AccessController",
     "EvalCase",
     "EvalResult",

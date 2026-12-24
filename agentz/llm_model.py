@@ -36,6 +36,7 @@ class OpenAICompatibleModel:
         model: str | None = None,
         timeout_seconds: float = 30.0,
         opener=urlopen,
+        local: bool = False,
     ) -> None:
         self.api_key = api_key or os.environ.get("AGENTZ_MODEL_API_KEY", "")
         self.endpoint = (
@@ -45,10 +46,12 @@ class OpenAICompatibleModel:
         self.model = (model or os.environ.get("AGENTZ_MODEL", "gpt-4o-mini")).strip()
         self.timeout_seconds = timeout_seconds
         self._opener = opener
+        self.is_local = local
         self._tool_registry: ToolRegistry | None = None
-        if not self.api_key:
+        if not self.api_key and not local:
             raise ModelProviderError("AGENTZ_MODEL_API_KEY is required at runtime")
-        if not self.endpoint.startswith("https://"):
+        allowed_local = self.endpoint.startswith(("http://127.0.0.1", "http://localhost"))
+        if not self.endpoint.startswith("https://") and not (local and allowed_local):
             raise ModelProviderError("model endpoint must use HTTPS")
         if not self.model:
             raise ModelProviderError("model name must not be empty")
