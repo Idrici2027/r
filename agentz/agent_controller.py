@@ -14,6 +14,8 @@ from typing import Any, Iterable, Mapping
 from .checkpoint_store import CheckpointStore, ExecutionCheckpoint
 from .bilingual_model import BilingualCodeModel
 from .execution import CancellationToken
+from .guardrails import Guardrails
+from .identity import AccessController, Principal, Role
 from .memory import MemoryKind, PersistentMemory
 from .local_model import LocalModel
 from .orchestration import RequestExecutionReport, RequestExecutor, ToolBinding
@@ -50,12 +52,16 @@ class AgentController:
         checkpoint_store: CheckpointStore | None = None,
         memory: PersistentMemory | None = None,
         local_model: LocalModel | None = None,
+        guardrails: Guardrails | None = None,
+        access: AccessController | None = None,
     ) -> None:
         self.request_executor = request_executor
         self.state = state or StateEngine()
         self.checkpoint_store = checkpoint_store
         self.memory = memory
         self.local_model = local_model if local_model is not None else BilingualCodeModel()
+        self.guardrails = guardrails or Guardrails()
+        self.access = access or AccessController(Principal("local-agent", Role.ADMIN))
         if getattr(self.local_model, "is_local", False) is not True:
             raise ValueError(
                 "AgentController requires a model that explicitly declares is_local=True"
@@ -77,6 +83,7 @@ class AgentController:
     ) -> AgentRunReport:
         """Run or resume one task and persist each lifecycle boundary."""
 
+        text = self.guardrails.filter_input(text)
         if not isinstance(allow_network, bool):
             raise ValueError("allow_network must be a boolean")
         identifier = task_id or "agent-task"
@@ -201,6 +208,7 @@ class AgentController:
     ) -> AgentRunReport:
         """Choose a registered tool locally, bind the plan, and execute it."""
 
+        text = self.guardrails.filter_input(text)
         if not isinstance(allow_network, bool):
             raise ValueError("allow_network must be a boolean")
         decision = self.local_model.decide(
@@ -218,6 +226,7 @@ class AgentController:
         )
         bindings: dict[str, ToolBinding] = {}
         if decision.kind == "tool_call" and decision.tool_name and planned.plan is not None:
+            self.access.require_tool(decision.tool_name)
             bindings = bind_local_plan(
                 planned.plan.plan,
                 ToolBinding(decision.tool_name, decision.arguments),
@@ -234,6 +243,11 @@ class AgentController:
             rules=rules,
             allow_network=allow_network,
         )
+
+    def sanitize_output(self, text: object) -> str:
+        """Return display-safe text without changing execution evidence."""
+
+        return self.guardrails.filter_output(str(text))
 
     def reject_approval(self, task_id: str, *, reason: str = "approval_rejected") -> TaskSnapshot:
         """Reject a waiting task without invoking any bound tool."""

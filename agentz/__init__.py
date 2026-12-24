@@ -80,6 +80,10 @@ from .tools import (
     VerificationContractKind,
 )
 from .verification import ResultVerifier, VerificationReport, VerificationStatus
+from .evals import EvalCase, EvalResult, EvalSuite
+from .guardrails import GuardrailResult, Guardrails
+from .identity import AccessController, IdentityError, Principal, Role
+from .rag import KnowledgeBase, KnowledgeChunk, Retrieval, RetrievalError
 
 __all__ = [
     "AgentModel",
@@ -183,6 +187,19 @@ __all__ = [
     "ResultVerifier",
     "VerificationReport",
     "VerificationStatus",
+    "AccessController",
+    "EvalCase",
+    "EvalResult",
+    "EvalSuite",
+    "GuardrailResult",
+    "Guardrails",
+    "IdentityError",
+    "KnowledgeBase",
+    "KnowledgeChunk",
+    "Principal",
+    "Retrieval",
+    "RetrievalError",
+    "Role",
     "UnderstoodGoal",
     "Vector",
     "StepEstimate",

@@ -26,6 +26,10 @@ from agentz import (
     DecisionEngine,
     ExecutionCheckpointStore,
     ExecutionEngine,
+    AccessController,
+    Guardrails,
+    Principal,
+    Role,
     PersistentMemory,
     RequestExecutor,
 )
@@ -50,6 +54,8 @@ class ZApp(App):
         self.pending_prompt = None
         self.approval_decision = None
         self.startup_error = None
+        self.guardrails = Guardrails()
+        self.access = AccessController(Principal("android-user", Role.USER))
 
         try:
             self.model = BilingualCodeModel()
@@ -157,6 +163,8 @@ class ZApp(App):
             checkpoint_store=self.state_store,
             memory=PersistentMemory(app_dir / "memory.json", encryption_key=storage_key),
             local_model=self.model,
+            guardrails=self.guardrails,
+            access=self.access,
         )
         return controller, registry
 
@@ -167,6 +175,11 @@ class ZApp(App):
             return
         if self.controller is None:
             self._set_status("التطبيق غير جاهز — راجع startup.log", "failed")
+            return
+        input_check = self.guardrails.inspect_input(text)
+        if not input_check.allowed:
+            self._set_status("تم حجب الطلب لأسباب أمنية", "failed")
+            self._append_message("error", ", ".join(input_check.reasons))
             return
         self._append_message("user", text)
         self.input.text = ""
@@ -193,7 +206,7 @@ class ZApp(App):
             if report.task.state is AgentState.WAITING_APPROVAL:
                 self._set_status("تنتظر موافقتك قبل الأثر الحساس", "warning")
             self._refresh_task_controls()
-        except (OSError, ValueError, RuntimeError) as error:
+        except (OSError, PermissionError, ValueError, RuntimeError) as error:
             self._set_status("فشل آمن — لم يعد التطبيق يخرج", "failed")
             self._append_message("error", str(error))
             self._refresh_task_controls()
@@ -262,19 +275,29 @@ class ZApp(App):
         )
         self._append_message(
             "agent",
-            f"اللغة: {prompt.language}\nالنية: {prompt.understood.intent.value}\n"
-            f"الثقة: {prompt.understood.confidence:.2f}",
+            self.controller.sanitize_output(
+                f"اللغة: {prompt.language}\nالنية: {prompt.understood.intent.value}\n"
+                f"الثقة: {prompt.understood.confidence:.2f}"
+            ),
         )
         execution = report.request.execution
         if execution is None:
-            self._append_message("agent", "لم تبدأ الأدوات: القرار يحتاج توضيحاً أو تأجيلاً.")
+            self._append_message(
+                "agent",
+                self.controller.sanitize_output("لم تبدأ الأدوات: القرار يحتاج توضيحاً أو تأجيلاً."),
+            )
             return
         for step in execution.steps:
             evidence = ", ".join(step.evidence) or "none"
             self._append_message(
-                "step", f"{step.step_id} · {step.status.value}\n{step.summary}\nالدليل: {evidence}"
+                "step",
+                self.controller.sanitize_output(
+                    f"{step.step_id} · {step.status.value}\n{step.summary}\nالدليل: {evidence}"
+                ),
             )
-        self._append_message("agent", f"النتيجة النهائية: {execution.status.value}")
+        self._append_message(
+            "agent", self.controller.sanitize_output(f"النتيجة النهائية: {execution.status.value}")
+        )
 
     def _append_message(self, role: str, text: str) -> None:
         self.history.append((role, text))
