@@ -80,6 +80,10 @@ from .tools import (
     VerificationContractKind,
 )
 from .verification import ResultVerifier, VerificationReport, VerificationStatus
+from .cache_router import ModelRouter, ResponseCache, Route, RouteDecision
+from .ingestion import IngestionError, ingest_file
+from .observability import Trace, TraceStore
+from .profile import AgentProfile, DEFAULT_PROFILE
 from .evals import EvalCase, EvalResult, EvalSuite
 from .guardrails import GuardrailResult, Guardrails
 from .identity import AccessController, IdentityError, Principal, Role
@@ -187,6 +191,16 @@ __all__ = [
     "ResultVerifier",
     "VerificationReport",
     "VerificationStatus",
+    "AgentProfile",
+    "DEFAULT_PROFILE",
+    "IngestionError",
+    "ModelRouter",
+    "ResponseCache",
+    "Route",
+    "RouteDecision",
+    "Trace",
+    "TraceStore",
+    "ingest_file",
     "AccessController",
     "EvalCase",
     "EvalResult",

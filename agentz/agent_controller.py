@@ -10,17 +10,23 @@ from __future__ import annotations
 from dataclasses import dataclass
 import json
 from typing import Any, Iterable, Mapping
+from uuid import uuid4
 
 from .checkpoint_store import CheckpointStore, ExecutionCheckpoint
 from .bilingual_model import BilingualCodeModel
 from .execution import CancellationToken
 from .guardrails import Guardrails
 from .identity import AccessController, Principal, Role
+from .cache_router import ModelRouter, ResponseCache
+from .observability import Trace, TraceStore
+from .profile import AgentProfile, DEFAULT_PROFILE
+from .rag import KnowledgeBase
 from .memory import MemoryKind, PersistentMemory
 from .local_model import LocalModel
 from .orchestration import RequestExecutionReport, RequestExecutor, ToolBinding
 from .resource_estimation import ResourceBudget
 from .reasoning import Fact, Rule
+from .runtime import ModelDecision
 from .state_engine import AgentState, StateEngine, TaskSnapshot
 from .mobile_bindings import bind_local_plan
 
@@ -32,12 +38,14 @@ class AgentRunReport:
     task: TaskSnapshot
     request: RequestExecutionReport
     memory_ids: tuple[str, ...]
+    knowledge_sources: tuple[str, ...] = ()
 
     def to_dict(self) -> dict[str, Any]:
         return {
             "task": self.task.to_dict(),
             "request": self.request.to_dict(),
             "memory_ids": list(self.memory_ids),
+            "knowledge_sources": list(self.knowledge_sources),
         }
 
 
@@ -54,6 +62,11 @@ class AgentController:
         local_model: LocalModel | None = None,
         guardrails: Guardrails | None = None,
         access: AccessController | None = None,
+        profile: AgentProfile | None = None,
+        knowledge: KnowledgeBase | None = None,
+        model_router: ModelRouter | None = None,
+        decision_cache: ResponseCache[ModelDecision] | None = None,
+        trace_store: TraceStore | None = None,
     ) -> None:
         self.request_executor = request_executor
         self.state = state or StateEngine()
@@ -62,6 +75,12 @@ class AgentController:
         self.local_model = local_model if local_model is not None else BilingualCodeModel()
         self.guardrails = guardrails or Guardrails()
         self.access = access or AccessController(Principal("local-agent", Role.ADMIN))
+        self.profile = profile or DEFAULT_PROFILE
+        self.knowledge = knowledge
+        self.model_router = model_router or ModelRouter()
+        self.decision_cache = decision_cache or ResponseCache()
+        self.trace_store = trace_store
+        self.last_knowledge_sources: tuple[str, ...] = ()
         if getattr(self.local_model, "is_local", False) is not True:
             raise ValueError(
                 "AgentController requires a model that explicitly declares is_local=True"
@@ -118,7 +137,7 @@ class AgentController:
                     rules=rules,
                     allow_network=allow_network,
                 )
-                return AgentRunReport(existing, request, ())
+                return AgentRunReport(existing, request, (), self.last_knowledge_sources)
             if existing is None:
                 self.state.create_task(text, task_id=identifier)
                 self._persist()
@@ -191,7 +210,12 @@ class AgentController:
         self._persist()
 
         memory_ids.append(self._remember(identifier, "task_finished", {"status": request.status}))
-        return AgentRunReport(self.state.get_task(identifier), request, tuple(memory_ids))
+        return AgentRunReport(
+            self.state.get_task(identifier),
+            request,
+            tuple(memory_ids),
+            self.last_knowledge_sources,
+        )
 
     def run_autonomous(
         self,
@@ -211,11 +235,27 @@ class AgentController:
         text = self.guardrails.filter_input(text)
         if not isinstance(allow_network, bool):
             raise ValueError("allow_network must be a boolean")
-        decision = self.local_model.decide(
-            goal=text,
-            history=(),
-            available_tools=self.request_executor.registry.available_names(
-                allow_network=allow_network
+        available_tools = self.request_executor.registry.available_names(
+            allow_network=allow_network
+        )
+        if self.knowledge is not None:
+            retrieved = self.knowledge.retrieve(
+                text, access_tags=self.access.allowed_knowledge_tags()
+            )
+            self.last_knowledge_sources = tuple(item.chunk.source for item in retrieved)
+        else:
+            self.last_knowledge_sources = ()
+        route = self.model_router.choose(text)
+        trace = Trace(uuid4().hex, "agent.run", attributes={"route": route.route.value})
+        cache_key = self.decision_cache.key(
+            text + "|" + ",".join(available_tools), policy_version=self.profile.version
+        )
+        decision = self.decision_cache.get_or_set(
+            cache_key,
+            lambda: self.local_model.decide(
+                goal=text,
+                history=(),
+                available_tools=available_tools,
             ),
         )
         planned = self.request_executor.decision.decide(
@@ -231,7 +271,7 @@ class AgentController:
                 planned.plan.plan,
                 ToolBinding(decision.tool_name, decision.arguments),
             )
-        return self.run(
+        report = self.run(
             text,
             bindings=bindings,
             task_id=task_id,
@@ -243,6 +283,15 @@ class AgentController:
             rules=rules,
             allow_network=allow_network,
         )
+        if self.trace_store is not None:
+            self.trace_store.append(
+                trace.finish(
+                    "succeeded" if report.task.state is AgentState.SUCCEEDED else "finished",
+                    task_id=report.task.task_id,
+                    status=report.request.status,
+                )
+            )
+        return report
 
     def sanitize_output(self, text: object) -> str:
         """Return display-safe text without changing execution evidence."""

@@ -28,10 +28,13 @@ from agentz import (
     ExecutionEngine,
     AccessController,
     Guardrails,
+    KnowledgeBase,
     Principal,
     Role,
     PersistentMemory,
     RequestExecutor,
+    TraceStore,
+    ingest_file,
 )
 from agentz.executor import default_registry_and_executor
 from agentz.secure_storage import load_or_create_file_key
@@ -149,6 +152,15 @@ class ZApp(App):
             Logger.warning("Z: state checkpoint was corrupt; starting with a fresh state")
 
         registry, tool_executor = default_registry_and_executor(app_dir / "workspace")
+        knowledge = KnowledgeBase()
+        knowledge_dir = app_dir / "knowledge"
+        knowledge_dir.mkdir(parents=True, exist_ok=True)
+        for document in sorted(knowledge_dir.iterdir()):
+            if document.is_file() and document.suffix.casefold() in {".txt", ".md", ".pdf"}:
+                try:
+                    ingest_file(knowledge, document, access_tags=("public",))
+                except ValueError as error:
+                    Logger.warning("Z: could not ingest %s: %s", document.name, error)
         request_executor = RequestExecutor(
             decision=DecisionEngine(),
             execution=ExecutionEngine(),
@@ -165,6 +177,8 @@ class ZApp(App):
             local_model=self.model,
             guardrails=self.guardrails,
             access=self.access,
+            knowledge=knowledge,
+            trace_store=TraceStore(app_dir / "traces.jsonl"),
         )
         return controller, registry
 
